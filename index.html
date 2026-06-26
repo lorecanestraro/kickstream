@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KickStream E-sports</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/aws-sdk/2.1600.0/aws-sdk.min.js"></script>
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col justify-between font-sans">
 
@@ -32,7 +31,7 @@
             </div>
             <div class="text-xs bg-zinc-950 px-3 py-2 rounded-lg border border-zinc-800 flex items-center gap-2">
                 <span class="text-zinc-400">Infra Status:</span>
-                <span id="db-status" class="text-amber-500 font-medium animate-pulse">Carregando confrontos do DynamoDB...</span>
+                <span id="db-status" class="text-amber-500 font-medium animate-pulse">Carregando confrontos...</span>
             </div>
         </div>
 
@@ -41,24 +40,22 @@
                 <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Jogo / Campeonato</label>
                 <select id="filtro-campeonato" onchange="filtrarPartidas()" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-purple-500 transition-colors cursor-pointer">
                     <option value="todos">Todos os Torneios</option>
-                    <option value="CBLOL">CBLOL (League of Legends)</option>
-                    <option value="Major">PGL Major (CS2)</option>
-                    <option value="VCT">VCT Americas (Valorant)</option>
+                    <option value="CBLOL Split 2">CBLOL</option>
+                    <option value="PGL Major CS2">PGL Major</option>
+                    <option value="VCT Americas">VCT Americas</option>
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2">Disponibilidade</label>
                 <select id="filtro-status" onchange="filtrarPartidas()" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-300 focus:outline-none focus:border-purple-500 transition-colors cursor-pointer">
                     <option value="todos">Todos os Status</option>
-                    <option value="Ao Vivo">Ao Vivo</option>
-                    <option value="Disponivel">Disponíveis / Próximos</option>
+                    <option value="Disponivel">Disponíveis</option>
+                    <option value="Em Breve">Em Breve</option>
                 </select>
             </div>
         </div>
 
-        <div id="grid-jogos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            </div>
-
+        <div id="grid-jogos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
     </main>
 
     <footer class="border-t border-zinc-900 bg-zinc-950 py-6 text-center text-xs text-zinc-600">
@@ -68,7 +65,6 @@
     <script>
         let todasPartidas = [];
 
-        // Inicializa a carga dos dados assim que a página abre
         document.addEventListener('DOMContentLoaded', () => {
             carregarDadosDoDynamoDB();
         });
@@ -76,13 +72,12 @@
         async function carregarDadosDoDynamoDB() {
             const statusEl = document.getElementById('db-status');
             try {
-                // Faz o fetch para o proxy do Nginx que encaminha para o Node.js
-                const response = await fetch('/api/jogos');
-                if (!response.ok) throw new Error("Erro na resposta do servidor backend");
+                // Fetch forçado sem cache para evitar problemas com versões antigas
+                const response = await fetch('/api/jogos', { cache: "no-store" });
+                if (!response.ok) throw new Error("Erro na resposta do backend");
                 
                 const dadosRaw = await response.json();
                 
-                // Mapeia os dados brutos estruturados vindos do banco DynamoDB
                 todasPartidas = dadosRaw.map(item => ({
                     id: item.jogoId || item.id,
                     timeCasa: item.time_casa || item.timeCasa,
@@ -96,13 +91,12 @@
                     url: item.url_thumb || item.url
                 }));
                 
-                // Atualiza o painel de status para Verde (Sucesso)
                 statusEl.innerText = "Conectado AWS DynamoDB (Via Node.js)";
                 statusEl.className = "text-green-400 font-bold";
                 
                 renderizarCards(todasPartidas);
             } catch (error) {
-                console.error("Erro ao carregar dados do frontend:", error);
+                console.error(error);
                 statusEl.innerText = "Erro na conexão AWS";
                 statusEl.className = "text-red-500 font-bold";
             }
@@ -111,50 +105,22 @@
         function renderizarCards(partidas) {
             const container = document.getElementById('grid-jogos');
             container.innerHTML = '';
-
-            if (partidas.length === 0) {
-                container.innerHTML = `
-                    <div class="col-span-full py-12 text-center text-zinc-500 text-sm">
-                        Nenhuma partida encontrada para os filtros selecionados.
-                    </div>
-                `;
-                return;
-            }
-
             partidas.forEach(partida => {
-                const isAoVivo = partida.status === "Ao Vivo";
-                
                 const cardHtml = `
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all duration-300 flex flex-col justify-between group">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-700 transition-all flex flex-col justify-between">
                         <div class="p-5">
-                            <div class="flex items-center justify-between gap-2 mb-4">
-                                <span class="text-xs font-bold text-zinc-400 tracking-wide uppercase px-2 py-1 rounded bg-zinc-800 border border-zinc-700">${partida.campeonato}</span>
-                                <span class="flex items-center gap-1.5 text-xs font-semibold ${isAoVivo ? 'text-red-400 bg-red-500/10' : 'text-emerald-400 bg-emerald-500/10'} px-2.5 py-1 rounded-full border ${isAoVivo ? 'border-red-500/20' : 'border-emerald-500/20'}">
-                                    ${isAoVivo ? '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>' : ''}
-                                    ${partida.status}
-                                </span>
+                            <div class="flex items-center justify-between mb-4">
+                                <span class="text-xs font-bold text-zinc-400 uppercase px-2 py-1 rounded bg-zinc-800">${partida.campeonato}</span>
+                                <span class="text-xs font-semibold text-emerald-400 px-2 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">${partida.status}</span>
                             </div>
-
                             <div class="py-3 flex items-center justify-between text-center">
-                                <div class="flex-1 font-bold text-base text-white truncate">${partida.timeCasa}</div>
-                                <div class="px-3 py-1 mx-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-black tracking-widest text-purple-400 min-w-[50px]">
-                                    ${partida.placar}
-                                </div>
-                                <div class="flex-1 font-bold text-base text-white truncate">${partida.timeFora}</div>
+                                <div class="flex-1 font-bold text-base truncate">${partida.timeCasa}</div>
+                                <div class="px-3 py-1 mx-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-black tracking-widest text-purple-400">${partida.placar || '-'}</div>
+                                <div class="flex-1 font-bold text-base truncate">${partida.timeFora}</div>
                             </div>
-
-                            <p class="text-xs text-zinc-400 mt-2 line-clamp-2 leading-relaxed">${partida.descricao}</p>
                         </div>
-
-                        <div class="p-5 pt-0 mt-auto">
-                            <div class="border-t border-zinc-800/60 pt-4 flex items-center justify-between mb-4">
-                                <div class="text-xs text-zinc-500">
-                                    <span>${partida.data}</span> &bull; <span>${partida.horario}</span>
-                                </div>
-                            </div>
-                            <a href="${partida.url}" target="_blank" class="w-full bg-zinc-800 text-zinc-200 hover:bg-purple-600 hover:text-white transition-all text-xs font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm">
-                                Assistir Transmissão
-                            </a>
+                        <div class="p-5 pt-0">
+                            <a href="${partida.url || '#'}" target="_blank" class="w-full bg-zinc-800 hover:bg-purple-600 transition-all text-xs font-bold py-2.5 rounded-xl flex items-center justify-center shadow-sm">Assistir</a>
                         </div>
                     </div>
                 `;
@@ -165,14 +131,11 @@
         function filtrarPartidas() {
             const campFiltro = document.getElementById('filtro-campeonato').value;
             const statusFiltro = document.getElementById('filtro-status').value;
-
-            const partidasFiltradas = todasPartidas.filter(partida => {
-                const bateCamp = campFiltro === 'todos' || partida.campeonato === campFiltro;
-                const bateStatus = statusFiltro === 'todos' || partida.status === statusFiltro;
-                return bateCamp && bateStatus;
-            });
-
-            renderizarCards(partidasFiltradas);
+            const filtradas = todasPartidas.filter(p => 
+                (campFiltro === 'todos' || p.campeonato === campFiltro) &&
+                (statusFiltro === 'todos' || p.status === statusFiltro)
+            );
+            renderizarCards(filtradas);
         }
     </script>
 </body>
