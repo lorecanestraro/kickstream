@@ -85,16 +85,32 @@
         let todasPartidas = [];
 
         // 2. Função para buscar dados direto do DynamoDB via navegador
+        
         async function carregarDadosDoDynamoDB() {
             const statusEl = document.getElementById('db-status');
-            const params = { TableName: NOME_TABELA };
+            
+            // Configura a AWS com credenciais temporárias públicas do laboratório ou sem autenticação explícita
+            AWS.config.update({
+                region: 'us-east-2', // Região de Ohio onde está seu DynamoDB
+                // Se o laboratório exigir chaves fixas para teste, elas entrariam aqui.
+                // Caso use acesso público via IAM, o SDK tenta herdar ou ler de forma anônima:
+                credentials: new AWS.Credentials({
+                    accessKeyId: 'COLOQUE_AQUI_SEU_ACCESS_KEY_DO_AWD_DETAILS', 
+                    secretAccessKey: 'COLOQUE_AQUI_SEU_SECRET_KEY_DO_AWS_DETAILS',
+                    sessionToken: 'COLOQUE_AQUI_SEU_SESSION_TOKEN_DO_AWS_DETAILS'
+                })
+            });
+
+            const dynamodb = new AWS.DynamoDB.DocumentClient();
+            const params = {
+                TableName: 'kickstream-jogos'
+            };
 
             try {
-                const data = await docClient.scan(params).promise();
-                
-                // Mapeia os dados convertendo as propriedades para o frontend
+                // Faz a varredura (Scan) real na tabela do DynamoDB na AWS
+                const data = await dynamodb.scan(params).promise();
                 todasPartidas = data.Items.map(item => ({
-                    id: item.jogoId, // Corrigido para o padrão do seu banco
+                    id: item.jogoId,
                     timeCasa: item.time_casa,
                     timeFora: item.time_visitante,
                     campeonato: item.campeonato,
@@ -103,25 +119,17 @@
                     placar: item.placar,
                     status: item.status,
                     descricao: item.descricao,
-                    url: item.url_thumb || "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                    url: item.url_thumb
                 }));
 
-                statusEl.innerText = "Conectado AWS DynamoDB (us-east-2)";
+                statusEl.innerText = "Conectado AWS DynamoDB (Real)";
                 statusEl.className = "text-green-400 font-bold";
-
                 renderizarCards(todasPartidas);
 
             } catch (error) {
-                console.error("Erro ao conectar com o DynamoDB: ", error);
-                statusEl.innerText = "Erro na conexão AWS";
+                console.error("Erro DynamoDB:", error);
+                statusEl.innerText = "Erro na conexão AWS: " + error.message;
                 statusEl.className = "text-red-500 font-bold";
-                
-                document.getElementById('jogos-grid').innerHTML = `
-                    <p class="col-span-full text-center text-red-400 py-8">
-                        Não foi possível carregar o catálogo do DynamoDB.<br>
-                        <span class="text-xs text-gray-500">Verifique se a instância EC2 possui a IAM Role com acesso ao DynamoDB.</span>
-                    </p>
-                `;
             }
         }
 
