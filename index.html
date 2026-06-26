@@ -9,7 +9,6 @@
     <style>
         body { background-color: #0b0c10; color: #c5c6c7; }
         .stream-cyan { color: #66fcf1; }
-        .stream-purple { color: #45f3ff; }
         .bg-stream-card { background-color: #1f2833; }
     </style>
 </head>
@@ -34,7 +33,7 @@
         <div>
             <span class="bg-cyan-500 text-black text-xs font-bold px-2 py-1 rounded uppercase tracking-widest">LIVE</span>
             <h1 class="text-3xl md:text-5xl font-extrabold mt-2 text-white">O Epicentro dos E-sports</h1>
-            <p class="text-gray-400 mt-2 max-w-xl text-sm md:text-base">Catálogo de partidas profissionais integrado diretamente com a infraestrutura AWS DynamoDB.</p>
+            <p class="text-gray-400 mt-2 max-w-xl text-sm md:text-base">Catálogo de partidas profissionais integrado diretamente com a infraestrutura AWS DynamoDB (Região us-east-2).</p>
         </div>
     </header>
 
@@ -45,18 +44,18 @@
                 <div>
                     <label class="block text-xs text-gray-400 uppercase mb-1">Jogo / Campeonato</label>
                     <select id="filter-campeonato" class="bg-zinc-800 text-white border border-zinc-700 rounded px-3 py-2 w-full sm:w-52 focus:outline-none focus:border-cyan-400">
-                        <option value="todos">Todos os Jogos</option>
-                        <option value="League of Legends">League of Legends (CBLOL)</option>
-                        <option value="Counter-Strike 2">Counter-Strike 2 (Major)</option>
-                        <option value="Valorant">Valorant (VCT)</option>
+                        <option value="todos">Todos os Torneios</option>
+                        <option value="CBLOL">CBLOL</option>
+                        <option value="Major">PGL Major (CS2)</option>
+                        <option value="VCT">VCT (Valorant)</option>
+                        <option value="LCK">LCK (Coreia)</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs text-gray-400 uppercase mb-1">Disponibilidade</label>
                     <select id="filter-status" class="bg-zinc-800 text-white border border-zinc-700 rounded px-3 py-2 w-full sm:w-48 focus:outline-none focus:border-cyan-400">
                         <option value="todos">Todos os Status</option>
-                        <option value="Ao Vivo">Ao Vivo</option>
-                        <option value="Disponível">Disponível (VOD)</option>
+                        <option value="Disponivel">Disponível</option>
                         <option value="Em Breve">Em Breve</option>
                     </select>
                 </div>
@@ -67,54 +66,49 @@
         </div>
 
         <div id="jogos-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            </div>
+            <p class="col-span-full text-center text-gray-500 py-8">Carregando confrontos do DynamoDB...</p>
+        </div>
     </main>
 
     <footer class="bg-black py-6 border-t border-zinc-800 text-center text-xs text-gray-600 mt-12">
-        <p>&copy; 2026 KickStream E-sports - Validação de Arquitetura Serverless.</p>
+        <p>&copy; 2026 KickStream E-sports - Validação de Arquitetura Serverless na AWS us-east-2.</p>
     </footer>
 
     <script>
-        // 1. Configuração do SDK da AWS (Região do projeto)
-        AWS.config.region = 'us-east-1'; 
+        // 1. AJUSTADO PARA OHIO: Configuração correta da região da sua infraestrutura
+        AWS.config.region = 'us-east-2'; 
         
-        // Inicializa o cliente do DynamoDB Document Client (mais simples de manipular JSON)
+        // Inicializa o cliente para conversar com o DynamoDB (usa as permissões da IAM Role da Instância)
         const docClient = new AWS.DynamoDB.DocumentClient();
         const NOME_TABELA = 'kickstream-jogos';
 
-        // Variável global para armazenar os jogos após a consulta ao banco
         let todasPartidas = [];
 
-        // 2. Função para buscar os dados diretamente do DynamoDB
+        // 2. Função para buscar dados direto do DynamoDB via navegador
         async function carregarDadosDoDynamoDB() {
             const statusEl = document.getElementById('db-status');
-            
-            const params = {
-                TableName: NOME_TABELA
-            };
+            const params = { TableName: NOME_TABELA };
 
             try {
-                // Realiza um Scan na tabela (varre todos os itens)
                 const data = await docClient.scan(params).promise();
                 
-                // Mapeia os atributos do DynamoDB (conforme Seção 4.1 do enunciado) para o formato do seu HTML
+                // Mapeia os dados convertendo as propriedades para o frontend
                 todasPartidas = data.Items.map(item => ({
-                    id: item.jogold,
-                    timeCasa: item.time_casa || item['time casa'], // Suporta variações de nomenclatura
-                    timeFora: item.time_visitante || item['time visitante'],
+                    id: item.jogoId, // Corrigido para o padrão do seu banco
+                    timeCasa: item.time_casa,
+                    timeFora: item.time_visitante,
                     campeonato: item.campeonato,
-                    data: `${item.data} às ${item.horario}`,
+                    data: item.data,
+                    horario: item.horario,
                     placar: item.placar,
                     status: item.status,
-                    // Redireciona para um vídeo padrão caso não exista uma URL específica
-                    url: item.url_player || "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                    descricao: item.descricao,
+                    url: item.url_thumb || "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
                 }));
 
-                // Atualiza o indicador de status da Infraestrutura na tela
-                statusEl.innerText = "Conectado AWS DynamoDB";
+                statusEl.innerText = "Conectado AWS DynamoDB (us-east-2)";
                 statusEl.className = "text-green-400 font-bold";
 
-                // Renderiza os cards originais vindos do banco
                 renderizarCards(todasPartidas);
 
             } catch (error) {
@@ -122,17 +116,16 @@
                 statusEl.innerText = "Erro na conexão AWS";
                 statusEl.className = "text-red-500 font-bold";
                 
-                // Fallback amigável caso a tabela esteja vazia ou sem permissão temporária
                 document.getElementById('jogos-grid').innerHTML = `
                     <p class="col-span-full text-center text-red-400 py-8">
                         Não foi possível carregar o catálogo do DynamoDB.<br>
-                        <span class="text-xs text-gray-500">Verifique se a IAM Role está associada corretamente à instância EC2.</span>
+                        <span class="text-xs text-gray-500">Verifique se a instância EC2 possui a IAM Role com acesso ao DynamoDB.</span>
                     </p>
                 `;
             }
         }
 
-        // 3. Renderização dinâmica dos cards na estrutura do Tailwind
+        // 3. Renderização dinâmica dos cards
         function renderizarCards(dados) {
             const grid = document.getElementById('jogos-grid');
             grid.innerHTML = '';
@@ -146,12 +139,12 @@
                 let statusBadge = "bg-zinc-700 text-white";
                 if (partida.status === "Ao Vivo" || partida.status === "Ao vivo") {
                     statusBadge = "bg-red-600 animate-pulse text-white";
-                } else if (partida.status === "Disponível" || partida.status === "Disponivel") {
+                } else if (partida.status === "Disponivel" || partida.status === "Disponível") {
                     statusBadge = "bg-cyan-500 text-black";
                 }
 
                 const cardHtml = `
-                    <div class="bg-stream-card border border-zinc-800 rounded-lg overflow-hidden hover:border-cyan-400 transition-all duration-300 flex flex-col justify-between">
+                    <div class="bg-stream-card border border-zinc-800 rounded-lg overflow-hidden hover:border-cyan-400 transition-all duration-300 flex flex-col justify-between shadow-lg">
                         <div class="p-5">
                             <div class="flex justify-between items-center mb-4">
                                 <span class="text-xs font-bold tracking-wider text-cyan-400 uppercase">${partida.campeonato}</span>
@@ -163,11 +156,12 @@
                                 <div class="text-xs font-black bg-black/40 px-3 py-1 rounded text-cyan-400">${partida.placar || 'VS'}</div>
                                 <div class="text-md font-bold text-white tracking-wide text-center">${partida.timeFora}</div>
                             </div>
+                            <p class="text-zinc-400 text-xs text-center mt-2">${partida.descricao || 'Transmissão oficial do circuito de e-sports.'}</p>
                         </div>
 
                         <div class="p-4 bg-black/40 border-t border-zinc-800 flex flex-col gap-3">
-                            <div class="text-xs text-gray-400 text-center">📅 ${partida.data}</div>
-                            <button onclick="dispararPlayer('${partida.url}', '${partida.status}')" class="w-full bg-cyan-400 hover:bg-cyan-300 text-black font-bold py-2 px-4 rounded text-xs tracking-wider uppercase transition">
+                            <div class="text-xs text-gray-400 text-center">📅 ${partida.data} às ${partida.horario}</div>
+                            <button onclick="dispararPlayer('${partida.url}', '${partida.status}', '${partida.timeCasa} x ${partida.timeFora}')" class="w-full bg-cyan-400 hover:bg-cyan-300 text-black font-bold py-2 px-4 rounded text-xs tracking-wider uppercase transition">
                                 Assistir Transmissão
                             </button>
                         </div>
@@ -177,26 +171,23 @@
             });
         }
 
-        // 4. Ação do Botão Assistir (Mockado para o Youtube conforme pede o enunciado)
-        function dispararPlayer(url, status) {
+        function dispararPlayer(url, status, titulo) {
             if (status.toLowerCase() === "em breve") {
-                alert("Esta transmissão ainda não começou. Aguarde o horário agendado!");
+                alert(`A transmissão para "${titulo}" ainda não começou. Fique atento à data agendada!`);
             } else {
                 alert("Infraestrutura AWS validada com sucesso! Redirecionando para a transmissão...");
                 window.open(url, '_blank');
             }
         }
 
-        // 5. Filtros em tempo de execução no Array retornado da nuvem
+        // 4. Mecanismo de filtros locais
         function filtrar() {
             const jogoSelecionado = document.getElementById('filter-campeonato').value;
             const statusSelecionado = document.getElementById('filter-status').value;
 
             const resultado = todasPartidas.filter(p => {
-                // Filtro flexível por campeonato (visto que o banco possui ligas variadas estaduais)
                 const matchJogo = jogoSelecionado === 'todos' || p.campeonato.toLowerCase().includes(jogoSelecionado.toLowerCase());
                 
-                // Normaliza o status retirando acentos
                 const normalizar = (str) => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
                 const matchStatus = statusSelecionado === 'todos' || normalizar(p.status) === normalizar(statusSelecionado);
                 
@@ -206,12 +197,8 @@
             renderizarCards(resultado);
         }
 
-        // 6. Inicialização do fluxo da aplicação
         document.addEventListener("DOMContentLoaded", () => {
-            // Executa a carga dos dados direto da AWS
             carregarDadosDoDynamoDB();
-
-            // Adiciona ouvintes para os selects de filtragem
             document.getElementById('filter-campeonato').addEventListener('change', filtrar);
             document.getElementById('filter-status').addEventListener('change', filtrar);
         });
