@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KickStream - Contato Técnico</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b0c10; color: #c5c6c7; }
+        .stream-cyan { color: #66fcf1; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <nav class="bg-black py-4 px-6 md:px-12 flex justify-between items-center border-b border-zinc-800">
+        <div class="flex items-center space-x-8">
+            <a href="index.html" class="text-2xl font-black tracking-wider text-white">KICK<span class="stream-cyan">STREAM</span></a>
+            <div class="hidden md:flex space-x-6 text-sm font-medium">
+                <a href="index.html" class="hover:text-cyan-400 transition">Torneios</a>
+                <a href="sobre.html" class="hover:text-cyan-400 transition">Sobre o Projeto</a>
+                <a href="contato.html" class="text-white hover:text-cyan-400 transition">Contato</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex items-center justify-center px-6 py-12">
+        <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-lg w-full max-w-md shadow-2xl">
+            <h2 class="text-2xl font-bold text-white mb-2">Contato Técnico</h2>
+            <p class="text-xs text-gray-500 mb-6">Sugestões de arquitetura, reporte de bugs ou novas integrações de APIs.</p>
+            
+            <form action="#" method="POST" onsubmit="event.preventDefault(); alert('Formulário enviado com sucesso (Mock de Envio)!');" class="space-y-4">
+                <div>
+                    <label class="block text-xs uppercase text-gray-400 mb-1">Nome Completo</label>
+                    <input type="text" required class="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-white focus:outline-none focus:border-cyan-400 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase text-gray-400 mb-1">E-mail</label>
+                    <input type="email" required class="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-white focus:outline-none focus:border-cyan-400 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase text-gray-400 mb-1">Mensagem</label>
+                    <textarea rows="4" required class="w-full bg-zinc-800 border border-zinc-700 rounded px-3 py-2 text-white focus:outline-none focus:border-cyan-400 text-sm resize-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-cyan-400 hover:bg-cyan-300 text-black font-bold py-2.5 px-4 rounded text-sm tracking-wide uppercase transition mt-2">
+                    Enviar Mensagem
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="bg-black py-6 border-t border-zinc-800 text-center text-xs text-gray-600">
+        <p>&copy; 2026 KickStream E-sports - Validação de Arquitetura Serverless.</p>
+    </footer>
+</body>
+</html>

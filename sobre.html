@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KickStream - Sobre a Infraestrutura</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0b0c10; color: #c5c6c7; }
+        .stream-cyan { color: #66fcf1; }
+    </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col">
+
+    <nav class="bg-black py-4 px-6 md:px-12 flex justify-between items-center border-b border-zinc-800">
+        <div class="flex items-center space-x-8">
+            <a href="index.html" class="text-2xl font-black tracking-wider text-white">KICK<span class="stream-cyan">STREAM</span></a>
+            <div class="hidden md:flex space-x-6 text-sm font-medium">
+                <a href="index.html" class="hover:text-cyan-400 transition">Torneios</a>
+                <a href="sobre.html" class="text-white hover:text-cyan-400 transition">Sobre o Projeto</a>
+                <a href="contato.html" class="hover:text-cyan-400 transition">Contato</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-3xl mx-auto px-6 py-16">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-white mb-6 text-center md:text-left">
+            Por dentro do <span class="stream-cyan">KickStream</span>
+        </h1>
+        
+        <div class="space-y-6 text-gray-400 text-sm md:text-base leading-relaxed">
+            <p>
+                O <strong>KickStream</strong> é um painel agregador focado em campeonatos de esportes eletrônicos (E-sports). O objetivo da aplicação é centralizar agendas, links de transmissão oficiais e resultados históricos das maiores ligas de games do mundo.
+            </p>
+            
+            <div class="border-l-4 border-cyan-400 bg-zinc-900 p-4 rounded-r">
+                <p class="font-semibold text-white mb-1">Nota de Arquitetura de Nuvem:</p>
+                Este site foi arquitetado para demonstrar capacidades de **computação em nuvem**, servindo como laboratório de testes para provisionamento e consumo do banco NoSQL **Amazon DynamoDB**. O streaming real de vídeo não faz parte do escopo técnico, permitindo focar 100% na latência e modelagem das chaves da tabela de dados.
+            </div>
+
+            <p>
+                Ao utilizar o SDK da AWS ou expor o banco de dados por meio de um proxy com AWS API Gateway e Lambda, o frontend consegue renderizar as salas de transmissão sob demanda de forma escalável e distribuída globalmente.
+            </p>
+        </div>
+    </main>
+
+    <footer class="bg-black py-6 border-t border-zinc-800 text-center text-xs text-gray-600">
+        <p>&copy; 2026 KickStream E-sports - Validação de Arquitetura Serverless.</p>
+    </footer>
+</body>
+</html>
