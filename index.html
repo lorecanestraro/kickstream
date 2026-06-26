@@ -75,26 +75,80 @@
     </footer>
 
     <script>
-        // Dados Mockados simulando o retorno estruturado do DynamoDB
-        const mockPartidas = [
-            { id: "1", timeCasa: "Pain Gaming", timeFora: "LOUD", campeonato: "League of Legends", data: "2026-06-26 18:00", placar: "1 - 0", status: "Ao Vivo", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
-            { id: "2", timeCasa: "Furia", timeFora: "Natus Vincere", campeonato: "Counter-Strike 2", data: "2026-06-26 21:00", placar: "0 - 0", status: "Em Breve", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" },
-            { id: "3", timeCasa: "Sentinels", timeFora: "Fnatic", campeonato: "Valorant", data: "2026-06-25", placar: "2 - 3", status: "Disponível", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }
-        ];
+        // 1. Configuração do SDK da AWS (Região do projeto)
+        AWS.config.region = 'us-east-1'; 
+        
+        // Inicializa o cliente do DynamoDB Document Client (mais simples de manipular JSON)
+        const docClient = new AWS.DynamoDB.DocumentClient();
+        const NOME_TABELA = 'kickstream-jogos';
 
+        // Variável global para armazenar os jogos após a consulta ao banco
+        let todasPartidas = [];
+
+        // 2. Função para buscar os dados diretamente do DynamoDB
+        async function carregarDadosDoDynamoDB() {
+            const statusEl = document.getElementById('db-status');
+            
+            const params = {
+                TableName: NOME_TABELA
+            };
+
+            try {
+                // Realiza um Scan na tabela (varre todos os itens)
+                const data = await docClient.scan(params).promise();
+                
+                // Mapeia os atributos do DynamoDB (conforme Seção 4.1 do enunciado) para o formato do seu HTML
+                todasPartidas = data.Items.map(item => ({
+                    id: item.jogold,
+                    timeCasa: item.time_casa || item['time casa'], // Suporta variações de nomenclatura
+                    timeFora: item.time_visitante || item['time visitante'],
+                    campeonato: item.campeonato,
+                    data: `${item.data} às ${item.horario}`,
+                    placar: item.placar,
+                    status: item.status,
+                    // Redireciona para um vídeo padrão caso não exista uma URL específica
+                    url: item.url_player || "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                }));
+
+                // Atualiza o indicador de status da Infraestrutura na tela
+                statusEl.innerText = "Conectado AWS DynamoDB";
+                statusEl.className = "text-green-400 font-bold";
+
+                // Renderiza os cards originais vindos do banco
+                renderizarCards(todasPartidas);
+
+            } catch (error) {
+                console.error("Erro ao conectar com o DynamoDB: ", error);
+                statusEl.innerText = "Erro na conexão AWS";
+                statusEl.className = "text-red-500 font-bold";
+                
+                // Fallback amigável caso a tabela esteja vazia ou sem permissão temporária
+                document.getElementById('jogos-grid').innerHTML = `
+                    <p class="col-span-full text-center text-red-400 py-8">
+                        Não foi possível carregar o catálogo do DynamoDB.<br>
+                        <span class="text-xs text-gray-500">Verifique se a IAM Role está associada corretamente à instância EC2.</span>
+                    </p>
+                `;
+            }
+        }
+
+        // 3. Renderização dinâmica dos cards na estrutura do Tailwind
         function renderizarCards(dados) {
             const grid = document.getElementById('jogos-grid');
             grid.innerHTML = '';
 
-            if(dados.length === 0) {
+            if (dados.length === 0) {
                 grid.innerHTML = `<p class="col-span-full text-center text-gray-500 py-8">Nenhuma transmissão encontrada para os filtros aplicados.</p>`;
                 return;
             }
 
             dados.forEach(partida => {
-                let statusBadge = "bg-zinc-700";
-                if (partida.status === "Ao Vivo") statusBadge = "bg-red-600 animate-pulse text-white";
-                if (partida.status === "Disponível") statusBadge = "bg-cyan-500 text-black";
+                let statusBadge = "bg-zinc-700 text-white";
+                if (partida.status === "Ao Vivo" || partida.status === "Ao vivo") {
+                    statusBadge = "bg-red-600 animate-pulse text-white";
+                } else if (partida.status === "Disponível" || partida.status === "Disponivel") {
+                    statusBadge = "bg-cyan-500 text-black";
+                }
 
                 const cardHtml = `
                     <div class="bg-stream-card border border-zinc-800 rounded-lg overflow-hidden hover:border-cyan-400 transition-all duration-300 flex flex-col justify-between">
@@ -105,9 +159,9 @@
                             </div>
                             
                             <div class="flex flex-col items-center justify-center my-4 space-y-1">
-                                <div class="text-md font-bold text-white tracking-wide">${partida.timeCasa}</div>
+                                <div class="text-md font-bold text-white tracking-wide text-center">${partida.timeCasa}</div>
                                 <div class="text-xs font-black bg-black/40 px-3 py-1 rounded text-cyan-400">${partida.placar || 'VS'}</div>
-                                <div class="text-md font-bold text-white tracking-wide">${partida.timeFora}</div>
+                                <div class="text-md font-bold text-white tracking-wide text-center">${partida.timeFora}</div>
                             </div>
                         </div>
 
@@ -123,34 +177,41 @@
             });
         }
 
+        // 4. Ação do Botão Assistir (Mockado para o Youtube conforme pede o enunciado)
         function dispararPlayer(url, status) {
-            if(status === "Em Breve") {
+            if (status.toLowerCase() === "em breve") {
                 alert("Esta transmissão ainda não começou. Aguarde o horário agendado!");
             } else {
-                alert("Infraestrutura funcionando! Redirecionando para o player mockado (YouTube)...");
+                alert("Infraestrutura AWS validada com sucesso! Redirecionando para a transmissão...");
                 window.open(url, '_blank');
             }
         }
 
+        // 5. Filtros em tempo de execução no Array retornado da nuvem
         function filtrar() {
             const jogoSelecionado = document.getElementById('filter-campeonato').value;
             const statusSelecionado = document.getElementById('filter-status').value;
 
-            const resultado = mockPartidas.filter(p => {
-                const matchJogo = jogoSelecionado === 'todos' || p.campeonato === jogoSelecionado;
-                const matchStatus = statusSelecionado === 'todos' || p.status === statusSelecionado;
+            const resultado = todasPartidas.filter(p => {
+                // Filtro flexível por campeonato (visto que o banco possui ligas variadas estaduais)
+                const matchJogo = jogoSelecionado === 'todos' || p.campeonato.toLowerCase().includes(jogoSelecionado.toLowerCase());
+                
+                // Normaliza o status retirando acentos
+                const normalizar = (str) => str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                const matchStatus = statusSelecionado === 'todos' || normalizar(p.status) === normalizar(statusSelecionado);
+                
                 return matchJogo && matchStatus;
             });
 
             renderizarCards(resultado);
         }
 
+        // 6. Inicialização do fluxo da aplicação
         document.addEventListener("DOMContentLoaded", () => {
-            document.getElementById('db-status').innerText = "Simulado (Pronto para Scan via SDK)";
-            document.getElementById('db-status').className = "text-green-400";
-            
-            renderizarCards(mockPartidas);
+            // Executa a carga dos dados direto da AWS
+            carregarDadosDoDynamoDB();
 
+            // Adiciona ouvintes para os selects de filtragem
             document.getElementById('filter-campeonato').addEventListener('change', filtrar);
             document.getElementById('filter-status').addEventListener('change', filtrar);
         });
